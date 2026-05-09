@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -31,6 +32,28 @@ def create_ticket(payload: schemas.TicketCreate, db: Session = Depends(get_db), 
 @router.get("", response_model=list[schemas.TicketOut])
 def list_tickets(db: Session = Depends(get_db), _: str = Depends(current_username)):
     return db.query(models.Ticket).order_by(models.Ticket.id.desc()).all()
+
+
+@router.get("/summary", response_model=schemas.TicketSummaryOut)
+def tickets_summary(db: Session = Depends(get_db), _: str = Depends(current_username)):
+    total = db.query(func.count(models.Ticket.id)).scalar() or 0
+
+    status_rows = (
+        db.query(models.Ticket.status, func.count(models.Ticket.id))
+        .group_by(models.Ticket.status)
+        .all()
+    )
+    priority_rows = (
+        db.query(models.Ticket.priority, func.count(models.Ticket.id))
+        .group_by(models.Ticket.priority)
+        .all()
+    )
+
+    return schemas.TicketSummaryOut(
+        total=total,
+        by_status={status: count for status, count in status_rows},
+        by_priority={priority: count for priority, count in priority_rows},
+    )
 
 
 @router.get("/{ticket_id}", response_model=schemas.TicketOut)

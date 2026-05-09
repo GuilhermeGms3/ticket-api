@@ -17,6 +17,7 @@ API backend para gestao de tickets (help desk / suporte) com autenticacao JWT e 
 - `POST /auth/token`
 - `POST /tickets`
 - `GET /tickets`
+- `GET /tickets/summary`
 - `GET /tickets/{id}`
 - `PATCH /tickets/{id}`
 - `DELETE /tickets/{id}`
